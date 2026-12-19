@@ -105,7 +105,7 @@ class StressService : Service() {
                 updateNotification("Test terminato • servizio pronto")
             }
         }
-    }
+    
 
     private fun stopTest() {
         testRunning.set(false)
