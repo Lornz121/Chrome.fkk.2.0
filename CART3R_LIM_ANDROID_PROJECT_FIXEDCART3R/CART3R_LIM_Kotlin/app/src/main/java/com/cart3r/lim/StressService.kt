@@ -67,27 +67,31 @@ class StressService : Service() {
             return
         }
 
-        val (activeSliceMs, restSliceMs, memoryBytes, levelLabel) = when (level) {
-            "medium" -> listOf(20L, 80L, 35L * 1024L * 1024L, "medio")
-            "high" -> listOf(35L, 65L, 60L * 1024L * 1024L, "alto")
-            else -> listOf(5L, 195L, 20L * 1024L * 1024L, "basso")
-        }
-        updateNotification("Carico $levelLabel • attivo fino all’arresto manuale")
-        workload = executor?.submit {
-            val boundedMemory = ByteArray(memoryBytes.toInt().coerceAtMost(MEMORY_LIMIT_BYTES))
-            var tick = 0L
+       val activeSliceMs: Long
+        val restSliceMs: Long
+        val memoryBytes: Long
+        val levelLabel: String
 
-            try {
-                while (testRunning.get() &&
-                    !Thread.currentThread().isInterrupted
-                ) {
-                    val activeUntil = SystemClock.elapsedRealtime() + activeSliceMs
-                    var value = tick
-                    while (testRunning.get() &&
-                        !Thread.currentThread().isInterrupted &&
-                        SystemClock.elapsedRealtime() < activeUntil
-                    ) {
-                        value = (value * 1_664_525L + 1_013_904_223L) and 0x7fffffffL
+        when (level) {
+            "medium" -> {
+                activeSliceMs = 20L
+                restSliceMs = 80L
+                memoryBytes = 35L * 1024L * 1024L
+                levelLabel = "medio"
+            }
+            "high" -> {
+                activeSliceMs = 35L
+                restSliceMs = 65L
+                memoryBytes = 60L * 1024L * 1024L
+                levelLabel = "alto"
+            }
+            else -> {
+                activeSliceMs = 5L
+                restSliceMs = 195L
+                memoryBytes = 20L * 1024L * 1024L
+                levelLabel = "basso"
+            }
+        }
                     }
 
                     boundedMemory[(tick++ % boundedMemory.size).toInt()] = value.toByte()
