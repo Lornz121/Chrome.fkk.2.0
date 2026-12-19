@@ -92,7 +92,7 @@ class StressService : Service() {
                 levelLabel = "basso"
             }
         }
-                    }
+                      
 
                     boundedMemory[(tick++ % boundedMemory.size).toInt()] = value.toByte()
                     Thread.sleep(restSliceMs)
