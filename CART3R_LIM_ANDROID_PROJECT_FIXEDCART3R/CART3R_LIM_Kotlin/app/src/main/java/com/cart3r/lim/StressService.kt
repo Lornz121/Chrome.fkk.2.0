@@ -57,17 +57,13 @@ class StressService : Service() {
         return START_NOT_STICKY
     }
 
-    /**
-     * Test locale, visibile e regolabile dall'utente.
-     * Non viene avviato automaticamente collegando una chiavetta USB.
-     */
     private fun startBoundedTest(level: String) {
         if (!testRunning.compareAndSet(false, true)) {
             updateNotification("Test già in esecuzione")
             return
         }
 
-       val activeSliceMs: Long
+        val activeSliceMs: Long
         val restSliceMs: Long
         val memoryBytes: Long
         val levelLabel: String
@@ -92,8 +88,23 @@ class StressService : Service() {
                 levelLabel = "basso"
             }
         }
-                      
 
+        updateNotification("Carico $levelLabel • attivo fino all'arresto manuale")
+
+        workload = executor?.submit {
+            val boundedMemory = ByteArray(memoryBytes.toInt().coerceAtMost(MEMORY_LIMIT_BYTES))
+            var tick = 0L
+
+            try {
+                while (testRunning.get() && !Thread.currentThread().isInterrupted) {
+                    val activeUntil = SystemClock.elapsedRealtime() + activeSliceMs
+                    var value = tick
+                    while (testRunning.get() &&
+                        !Thread.currentThread().isInterrupted &&
+                        SystemClock.elapsedRealtime() < activeUntil
+                    ) {
+                        value = (value * 1_664_525L + 1_013_904_223L) and 0x7fffffffL
+                    }
                     boundedMemory[(tick++ % boundedMemory.size).toInt()] = value.toByte()
                     Thread.sleep(restSliceMs)
                 }
@@ -105,7 +116,7 @@ class StressService : Service() {
                 updateNotification("Test terminato • servizio pronto")
             }
         }
-    
+    }
 
     private fun stopTest() {
         testRunning.set(false)
@@ -164,3 +175,4 @@ class StressService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+}
